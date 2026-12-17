@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shifts SRP - PT | ShowroomPrivé ADR PT</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23046A38'/%3E%3Cstop offset='50%25' stop-color='%23C8102E'/%3E%3Cstop offset='100%25' stop-color='%23D4AF37'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='32,10 38,24 54,24 41,34 46,50 32,40 18,50 23,34 10,24 26,24' fill='none' stroke='%23FFD700' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23FAF8F4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toast notification container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= AUTHENTICATION SCREEN ================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="zellige-backdrop"></div>
+    <div class="auth-card">
+      <div class="pt-ma-ribbon">
+        <span class="ribbon-green"></span>
+        <span class="ribbon-gold"></span>
+        <span class="ribbon-red"></span>
+      </div>
+
+      <div class="auth-brand">
+        <div class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52">
+            <circle cx="32" cy="32" r="28" fill="#046A38" stroke="#D4AF37" stroke-width="2.5"/>
+            <path d="M32 4 A28 28 0 0 1 32 60 Z" fill="#C8102E"/>
+            <circle cx="32" cy="32" r="17" fill="none" stroke="#FFD700" stroke-width="2"/>
+            <polygon points="32,14 36.5,25.5 49,25.5 39,33 43,45 32,37.5 21,45 25,33 15,25.5 27.5,25.5" fill="none" stroke="#FFD700" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="4.5" fill="#FAF8F4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Shifts SRP - PT</h1>
+          <p class="subtitle">ShowroomPrivé · ADR PT · Marrocos 🇲🇦 × Portugal 🇵🇹</p>
+        </div>
+      </div>
+
+      <div class="auth-lang-row">
+        <div class="lang-switcher" role="group" aria-label="Idioma">
+          <button type="button" class="lang-btn active" data-lang="pt">🇵🇹 PT</button>
+          <button type="button" class="lang-btn" data-lang="fr">🇫🇷 FR</button>
+          <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+        </div>
+        <span id="auth-mode-badge" class="mode-badge"></span>
+      </div>
+
+      <!-- Supabase Login Form -->
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="login-email" data-i18n="auth.email">Identificador (pseudo)</label>
+          <input type="text" id="login-email" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ex: badr" />
+        </div>
+        <div class="form-group">
+          <label for="login-password" data-i18n="auth.password">Palavra-passe</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <p id="login-error" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="auth.loginBtn">Entrar</button>
+      </form>
+
+      <!-- Demo Quick Login (shown automatically when Supabase keys are not yet configured) -->
+      <div id="demo-login-box" class="demo-login-box hidden">
+        <div class="demo-notice">
+          <strong data-i18n="auth.demoTitle">Modo Pré-visualização Local</strong>
+          <p data-i18n="auth.demoDesc">Supabase ainda não configurado em config.js. Escolha um agente para testar todas as funcionalidades:</p>
+        </div>
+        <div id="demo-agent-grid" class="demo-agent-grid"></div>
+      </div>
+
+      <p class="auth-footer-note" data-i18n="auth.privateNotice">
+        Acesso privado reservado aos 4 membros da equipa ShowroomPrivé ADR PT.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APPLICATION SHELL ================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="pt-ma-ribbon ribbon-thin">
+        <span class="ribbon-green"></span>
+        <span class="ribbon-gold"></span>
+        <span class="ribbon-red"></span>
+      </div>
+
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <div class="brand-crest small" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="36" height="36">
+              <circle cx="32" cy="32" r="28" fill="#046A38" stroke="#D4AF37" stroke-width="2.5"/>
+              <path d="M32 4 A28 28 0 0 1 32 60 Z" fill="#C8102E"/>
+              <polygon points="32,15 36.5,26 48,26 38.5,33 42,45 32,38 22,45 25.5,33 16,26 27.5,26" fill="none" stroke="#FFD700" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="32" cy="32" r="4" fill="#FAF8F4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <span class="brand-name">Shifts SRP - PT</span>
+              <span id="connection-pill" class="connection-pill"></span>
+            </div>
+            <span class="brand-sub">ShowroomPrivé · ADR PT · 🇵🇹 × 🇲🇦</span>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Navegação principal">
+          <button type="button" class="nav-tab active" data-tab="today">
+            <span class="tab-icon">☀️</span>
+            <span data-i18n="nav.today">Hoje</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="calendar">
+            <span class="tab-icon">📅</span>
+            <span data-i18n="nav.calendar">Calendário</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="chat">
+            <span class="tab-icon">💬</span>
+            <span data-i18n="nav.chat">Chat Privado</span>
+            <span id="chat-unread-badge" class="unread-badge hidden">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="crosswords">
+            <span class="tab-icon">🧩</span>
+            <span data-i18n="nav.crosswords">Palavras Cruzadas</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="jobs">
+            <span class="tab-icon">💼</span>
+            <span data-i18n="nav.jobs">Ofertas PT</span>
+            <span id="jobs-alert-badge" class="unread-badge hidden">0</span>
+          </button>
+          <button type="button" id="admin-nav-tab" class="nav-tab hidden" data-tab="admin">
+            <span class="tab-icon">🛡️</span>
+            <span data-i18n="nav.admin">Admin</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="lang-switcher compact" role="group" aria-label="Idioma">
+            <button type="button" class="lang-btn active" data-lang="pt">PT</button>
+            <button type="button" class="lang-btn" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <div id="user-pill" class="user-pill">
+            <span id="user-avatar" class="avatar-circle"></span>
+            <div class="user-meta">
+              <span id="user-name" class="user-name"></span>
+              <span id="user-role" class="user-role"></span>
+            </div>
+          </div>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm" data-i18n="auth.logout">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB: TODAY ==================== -->
+      <section id="tab-today" class="tab-panel active">
+        <div class="hero-grid">
+          <div class="card hero-card">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow" id="today-date-label"></span>
+                <h2 data-i18n="today.myShiftTitle">O meu turno de almoço hoje</h2>
+              </div>
+              <span id="today-day-badge" class="day-type-badge"></span>
+            </div>
+            <div id="my-today-shift-box" class="my-shift-highlight"></div>
+          </div>
+
+          <div class="card friday-widget">
+            <div class="card-header-row">
+              <div>
+                <span class="eyebrow" data-i18n="friday.eyebrow">Regra Especial Sexta-feira</span>
+                <h2 data-i18n="friday.title">Al Joumoaa &amp; Sorteio</h2>
+              </div>
+              <span id="friday-draw-status-pill" class="status-pill"></span>
+            </div>
+            <div id="friday-widget-body"></div>
+          </div>
+        </div>
+
+        <div class="card team-section-card">
+          <div class="card-header-row">
+            <div>
+              <h3 data-i18n="today.teamShiftsTitle">Turnos da equipa hoje</h3>
+              <p class="muted-text" data-i18n="today.teamShiftsSub">Horário de trabalho: 09:00 – 19:00 · Pausa de almoço de 1h</p>
+            </div>
+            <div class="today-clock-pill">
+              <span>🇲🇦</span>
+              <span id="morocco-clock">--:--:--</span>
+            </div>
+          </div>
+          <div id="today-team-grid" class="team-shifts-grid"></div>
+        </div>
+
+        <div class="today-bottom-grid">
+          <div class="card challenge-card">
+            <div class="card-header-row">
+              <h3 data-i18n="today.quickChallenge">Desafio Palavras Diretas</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="goto-crosswords-btn" data-i18n="today.playNow">Jogar agora →</button>
+            </div>
+            <div id="today-crossword-summary"></div>
+          </div>
+
+          <div class="card matrix-card">
+            <div class="card-header-row">
+              <h3 data-i18n="today.standardRotation">Rotação Padrão (Seg – Qui)</h3>
+            </div>
+            <div id="standard-matrix-mini"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB: CALENDAR ==================== -->
+      <section id="tab-calendar" class="tab-panel">
+        <div class="card">
+          <div class="calendar-toolbar">
+            <div class="view-toggle">
+              <button type="button" class="btn btn-sm active" id="cal-view-week" data-i18n="cal.weekView">Semana</button>
+              <button type="button" class="btn btn-sm" id="cal-view-month" data-i18n="cal.monthView">Mês</button>
+            </div>
+
+            <div class="cal-nav">
+              <button type="button" class="btn btn-ghost btn-sm" id="cal-prev-btn">◀</button>
+              <h2 id="cal-period-label" class="cal-period-label"></h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="cal-next-btn">▶</button>
+              <button type="button" class="btn btn-outline btn-sm" id="cal-today-btn" data-i18n="cal.todayBtn">Hoje</button>
+            </div>
+
+            <div class="cal-filter">
+              <label for="cal-agent-filter" data-i18n="cal.filterAgent">Agente:</label>
+              <select id="cal-agent-filter">
+                <option value="all" data-i18n="cal.allAgents">Todos (4)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="calendar-container"></div>
+        </div>
+
+        <div id="calendar-day-detail" class="card hidden"></div>
+      </section>
+
+      <!-- ==================== TAB: PRIVATE CHAT & MESSAGING ==================== -->
+      <section id="tab-chat" class="tab-panel">
+        <div class="cw-subnav" style="margin-bottom:14px">
+          <button type="button" class="btn btn-sm active" data-chat-view="team">💬 <span data-i18n="nav.chat">Chat Privado</span></button>
+          <button type="button" class="btn btn-sm" data-chat-view="integrations">📱 <span data-i18n="msg.tabTitle">Minhas Ligações (WhatsApp &amp; Messenger)</span></button>
+        </div>
+
+        <div id="chat-view-team" class="chat-layout">
+          <aside class="card chat-sidebar">
+            <h3 data-i18n="chat.teamMembers">Equipa (4)</h3>
+            <p class="muted-text" data-i18n="chat.privateDesc">Espaço privado da equipa ADR PT.</p>
+            <div id="chat-members-list" class="chat-members-list"></div>
+            <button type="button" id="notif-enable-btn" class="btn btn-sm" style="margin-top:10px;width:100%">🔔</button>
+            <div class="chat-files-summary">
+              <h4 data-i18n="chat.sharedFiles">Ficheiros partilhados recentes</h4>
+              <div id="chat-recent-files" class="recent-files-list"></div>
+            </div>
+          </aside>
+
+          <div class="card chat-main">
+            <div class="chat-header">
+              <div>
+                <h2 data-i18n="chat.roomTitle">Sala Privada · ADR PT</h2>
+                <span class="muted-text" data-i18n="chat.roomSubtitle">Mensagens e partilha de qualquer tipo de ficheiro</span>
+              </div>
+              <span id="chat-sync-label" class="status-pill"></span>
+            </div>
+
+            <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+            <div id="chat-reply-bar" class="chat-reply-bar hidden">
+              <span id="chat-reply-preview"></span>
+              <button type="button" id="chat-cancel-reply" class="btn-icon" aria-label="Cancelar">✕</button>
+            </div>
+
+            <div id="chat-pending-files" class="chat-pending-files hidden"></div>
+
+            <form id="chat-form" class="chat-composer">
+              <input type="file" id="chat-file-input" class="hidden" multiple />
+              <button type="button" id="chat-attach-btn" class="btn btn-outline" title="Anexar ficheiro">📎</button>
+              <input type="text" id="chat-input" autocomplete="off" data-i18n-placeholder="chat.placeholder" placeholder="Escreva uma mensagem para a equipa..." />
+              <button type="submit" class="btn btn-primary" data-i18n="chat.send">Enviar</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Strictly Private Per-Agent WhatsApp & Facebook Messenger View -->
+        <div id="chat-view-integrations" class="hidden">
+          <div class="card app-launcher">
+            <h3 data-i18n="wa.title">📱 WhatsApp Web &amp; Messenger</h3>
+            <p class="muted-text" data-i18n="wa.desc">Abra as aplicações oficiais numa janela própria, como no PC. A sessão fica guardada: leia o QR code só uma vez.</p>
+            <div class="app-launcher-grid">
+              <div class="app-tile wa">
+                <div class="app-tile-icon">💬</div>
+                <strong>WhatsApp Web</strong>
+                <button type="button" class="btn btn-primary" data-open-app="whatsapp" data-i18n="wa.open">Abrir WhatsApp</button>
+              </div>
+              <div class="app-tile ms">
+                <div class="app-tile-icon">🗨️</div>
+                <strong>Messenger</strong>
+                <button type="button" class="btn btn-primary" data-open-app="messenger" data-i18n="wa.openMs">Abrir Messenger</button>
+              </div>
+            </div>
+            <div class="wa-quick">
+              <h4 data-i18n="wa.quickTitle">Enviar rapidamente por WhatsApp</h4>
+              <div class="wa-quick-row">
+                <input type="tel" id="wa-quick-phone" placeholder="+212 6XX XX XX XX" />
+                <input type="text" id="wa-quick-text" data-i18n-placeholder="wa.quickMsg" placeholder="Mensagem (opcional)" />
+                <button type="button" class="btn btn-sm" id="wa-quick-send" data-i18n="wa.quickSend">Abrir conversa</button>
+              </div>
+            </div>
+            <p class="muted-text" style="margin-top:12px" data-i18n="wa.tip">💡 Dica: no Chrome/Edge, abra web.whatsapp.com e use ⋮ → «Instalar aplicação» para ter um ícone no ambiente de trabalho.</p>
+          </div>
+          <details class="card" style="margin-top:14px">
+            <summary data-i18n="wa.advanced">⚙️ Configuração avançada das ligações</summary>
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header-row">
+              <div>
+                <h2 data-i18n="msg.tabTitle">Minhas Ligações (WhatsApp &amp; Messenger)</h2>
+                <p class="muted-text" data-i18n="msg.privacyNote">Configuração e caixa de entrada estritamente individuais e privadas para a sua conta.</p>
+              </div>
+              <span class="status-pill ok">🔒 Privado · <span id="msg-owner-badge"></span></span>
+            </div>
+
+            <div class="msg-connectors-grid">
+              <!-- WhatsApp Card -->
+              <div class="msg-connector-card" id="wa-connector-card">
+                <div class="msg-connector-head">
+                  <span class="msg-brand-badge wa">WhatsApp</span>
+                  <span id="wa-status-pill" class="status-pill">Desligado</span>
+                </div>
+                <form id="wa-connect-form" class="msg-connect-form">
+                  <div class="form-group">
+                    <label for="wa-phone">Número de telefone (ex: +212 6...)</label>
+                    <input type="tel" id="wa-phone" placeholder="+212 6 00 00 00 00" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="wa-name">Nome da conta</label>
+                    <input type="text" id="wa-name" placeholder="Meu WhatsApp" />
+                  </div>
+                  <div class="form-group">
+                    <label for="wa-webhook">Webhook / API URL (opcional)</label>
+                    <input type="url" id="wa-webhook" placeholder="https://..." />
+                  </div>
+                  <div class="admin-btn-row">
+                    <button type="submit" class="btn btn-primary btn-sm">Ligar WhatsApp</button>
+                    <button type="button" id="wa-disconnect-btn" class="btn btn-ghost btn-sm hidden">Desligar</button>
+                    <button type="button" id="wa-sync-btn" class="btn btn-outline btn-sm hidden">↻ Receber / Sincronizar</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Facebook Messenger Card -->
+              <div class="msg-connector-card" id="fb-connector-card">
+                <div class="msg-connector-head">
+                  <span class="msg-brand-badge fb">Messenger</span>
+                  <span id="fb-status-pill" class="status-pill">Desligado</span>
+                </div>
+                <form id="fb-connect-form" class="msg-connect-form">
+                  <div class="form-group">
+                    <label for="fb-account">Conta / Página Facebook</label>
+                    <input type="text" id="fb-account" placeholder="Nome ou @perfil" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="fb-page-id">Page / Account ID (opcional)</label>
+                    <input type="text" id="fb-page-id" placeholder="ID Messenger" />
+                  </div>
+                  <div class="form-group">
+                    <label for="fb-webhook">Webhook / Graph API URL (opcional)</label>
+                    <input type="url" id="fb-webhook" placeholder="https://..." />
+                  </div>
+                  <div class="admin-btn-row">
+                    <button type="submit" class="btn btn-primary btn-sm">Ligar Messenger</button>
+                    <button type="button" id="fb-disconnect-btn" class="btn btn-ghost btn-sm hidden">Desligar</button>
+                    <button type="button" id="fb-sync-btn" class="btn btn-outline btn-sm hidden">↻ Receber / Sincronizar</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-row">
+              <div>
+                <h3 data-i18n="msg.inboxTitle">Mensagens Recebidas (Texto, Áudio &amp; Ficheiros)</h3>
+                <p class="muted-text">Leitura de mensagens de texto, notas de voz e qualquer ficheiro recebido.</p>
+              </div>
+              <div class="admin-btn-row">
+                <select id="msg-inbox-filter">
+                  <option value="all">Todos os canais</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="messenger">Facebook Messenger</option>
+                </select>
+                <label class="btn btn-outline btn-sm" style="cursor:pointer">
+                  📎 Importar Áudio / Ficheiro
+                  <input type="file" id="msg-import-file" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div id="msg-private-inbox" class="msg-inbox-list"></div>
+          </div>
+        
+          </details>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: PORTUGUESE CROSSWORDS ==================== -->
+      <section id="tab-crosswords" class="tab-panel">
+        <div class="cw-subnav">
+          <button type="button" class="btn btn-sm active" data-cw-view="play" data-i18n="cw.tabPlay">🧩 Grelhas &amp; Níveis</button>
+          <button type="button" class="btn btn-sm" data-cw-view="ranking" data-i18n="cw.tabRanking">🏆 Classificação (4)</button>
+          <button type="button" class="btn btn-sm" data-cw-view="jokes" data-i18n="jokes.tab">😂 Piadas</button>
+          <button type="button" class="btn btn-sm" data-cw-view="notebook" data-i18n="cw.tabNotebook">📘 Meu Caderno PT</button>
+        </div>
+
+        <!-- View: Levels & Puzzle Board -->
+        <div id="cw-view-play" class="cw-view active">
+          <div id="cw-levels-bar" class="cw-levels-bar"></div>
+
+          <div class="cw-workspace">
+            <aside class="card cw-puzzles-sidebar">
+              <h3 id="cw-current-level-title"></h3>
+              <p id="cw-level-progress-text" class="muted-text"></p>
+              <div class="progress-track"><div id="cw-level-progress-fill" class="progress-fill"></div></div>
+              <div id="cw-puzzle-list" class="cw-puzzle-list"></div>
+            </aside>
+
+            <div class="card cw-board-card">
+              <div class="cw-board-header">
+                <div>
+                  <span id="cw-puzzle-badge" class="eyebrow"></span>
+                  <h2 id="cw-puzzle-title"></h2>
+                  <p id="cw-puzzle-theme" class="muted-text"></p>
+                </div>
+                <div class="cw-toolbar">
+                  <button type="button" id="cw-hint-btn" class="btn btn-outline btn-sm" data-i18n="cw.hint">💡 Dica (-5 pts)</button>
+                  <button type="button" id="cw-check-btn" class="btn btn-primary btn-sm" data-i18n="cw.check">✓ Verificar</button>
+                  <button type="button" id="cw-reset-btn" class="btn btn-ghost btn-sm" data-i18n="cw.reset">↺ Reiniciar</button>
+                </div>
+              </div>
+
+              <div class="cw-play-area cw-press-layout">
+                <div class="cw-grid-wrapper">
+                  <div id="cw-grid" class="cw-grid" role="grid"></div>
+                </div>
+
+                <div id="cw-active-clue-box" class="cw-active-clue-box"></div>
+
+                <div class="cw-press-clues">
+                  <div class="cw-clues-col">
+                    <h4 data-i18n="cw.across">Horizontais</h4>
+                    <div id="cw-clues-across" class="cw-clues-list"></div>
+                  </div>
+                  <div class="cw-clues-col">
+                    <h4 data-i18n="cw.down">Verticais</h4>
+                    <div id="cw-clues-down" class="cw-clues-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View: Leaderboard -->
+        <div id="cw-view-ranking" class="cw-view hidden">
+          <div class="card">
+            <div class="card-header-row">
+              <div>
+                <h2 data-i18n="cw.rankingTitle">Classificação da Equipa · Palavras Diretas</h2>
+                <p class="muted-text" data-i18n="cw.rankingSub">Pontuação baseada nas grelhas resolvidas, palavras acertadas e autonomia (sem dicas).</p>
+              </div>
+            </div>
+            <div id="cw-ranking-table"></div>
+          </div>
+        </div>
+
+        <!-- View: Vocabulary Notebook -->
+        <div id="cw-view-jokes" class="cw-view hidden">
+          <div id="jokes-root"></div>
+        </div>
+
+        <div id="cw-view-notebook" class="cw-view hidden">
+          <div class="card">
+            <div class="card-header-row">
+              <div>
+                <h2 data-i18n="cw.notebookTitle">Meu Caderno de Vocabulário PT-PT</h2>
+                <p class="muted-text" data-i18n="cw.notebookSub">Todas as palavras que descobriste, com tradução, exemplo real em Português de Portugal e áudio.</p>
+              </div>
+              <div class="notebook-controls">
+                <input type="search" id="cw-notebook-search" data-i18n-placeholder="cw.searchWord" placeholder="Pesquisar palavra..." />
+                <select id="cw-notebook-level-filter">
+                  <option value="all" data-i18n="cw.allLevels">Todos os níveis</option>
+                </select>
+              </div>
+            </div>
+            <div id="cw-notebook-stats" class="notebook-stats"></div>
+            <div id="cw-notebook-list" class="notebook-grid"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB: LUSOPHONE JOB OFFERS ==================== -->
+      <section id="tab-jobs" class="tab-panel">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <span class="eyebrow" data-i18n="jobs.strictBadge">Filtro Lusófono Ativo</span>
+              <h2 data-i18n="jobs.title">Ofertas de Emprego · Perfil Lusófono (Português)</h2>
+              <p class="muted-text" data-i18n="jobs.subtitle">Centros de contacto e todos os setores · Filtro rigoroso de língua portuguesa</p>
+            </div>
+            <div class="admin-btn-row">
+              <button type="button" id="jobs-refresh-btn" class="btn btn-primary btn-sm" data-i18n="jobs.refresh">↻ Atualizar Ofertas</button>
+            </div>
+          </div>
+
+          <div id="jobs-new-alert" class="jobs-alert-banner hidden"></div>
+
+          <div class="jobs-toolbar">
+            <input type="search" id="jobs-search-input" placeholder="Pesquisar cargo, empresa, cidade..." />
+            <select id="jobs-sector-filter">
+              <option value="all">Todos os setores</option>
+              <option value="call_center">Centros de Chamadas / SAV</option>
+              <option value="tech">IT / Tech / Moderação</option>
+              <option value="finance">Finanças / Contabilidade</option>
+              <option value="commerce">Comércio / Export</option>
+              <option value="tourism">Turismo / Hotelaria</option>
+            </select>
+            <span id="jobs-filter-stats" class="status-pill ok"></span>
+          </div>
+
+          <div id="jobs-list" class="jobs-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB: ADMIN ==================== -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="admin-grid">
+          <div class="card">
+            <h2 data-i18n="admin.absenceTitle">Gestão de Ausências &amp; Deslocação Automática</h2>
+            <p class="muted-text" data-i18n="admin.absenceDesc">
+              Selecione uma data e marque quem está ausente. Os colegas seguintes sobem automaticamente 1 turno (4º → 3º, 3º → 2º, 2º → 1º).
+            </p>
+
+            <div class="admin-absence-controls">
+              <div class="form-group">
+                <label for="admin-absence-date" data-i18n="admin.selectDate">Data</label>
+                <input type="date" id="admin-absence-date" />
+              </div>
+              <div id="admin-absence-checkboxes" class="absence-checkboxes"></div>
+              <div class="admin-btn-row">
+                <button type="button" id="admin-save-absence-btn" class="btn btn-primary" data-i18n="admin.saveAbsence">Guardar Ausências</button>
+                <button type="button" id="admin-clear-absence-btn" class="btn btn-ghost" data-i18n="admin.clearAbsence">Limpar Data</button>
+              </div>
+            </div>
+
+            <div class="admin-preview-box">
+              <h4 data-i18n="admin.livePreview">Pré-visualização dos turnos para esta data</h4>
+              <div id="admin-absence-preview"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 data-i18n="admin.fridayTitle">Controlo de Sexta-feira (Al Joumoaa &amp; Sorteio)</h2>
+            <p class="muted-text" data-i18n="admin.fridayDesc">
+              O sorteio automático dispara todo domingo (Hora de Marrocos) para a sexta-feira dessa semana. Aqui pode gerir exceções ou forçar um sorteio.
+            </p>
+
+            <div class="form-group">
+              <label for="admin-friday-select" data-i18n="admin.chooseFriday">Sexta-feira</label>
+              <select id="admin-friday-select"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="admin-joumoaa-override" data-i18n="admin.joumoaaAgent">Agente Al Joumoaa (1º turno)</label>
+              <select id="admin-joumoaa-override"></select>
+            </div>
+
+            <div class="admin-btn-row">
+              <button type="button" id="admin-run-draw-btn" class="btn btn-primary" data-i18n="admin.runDrawNow">Gerar / Atualizar Sorteio</button>
+              <button type="button" id="admin-redraw-btn" class="btn btn-outline" data-i18n="admin.reDraw">Novo Sorteio Aleatório</button>
+            </div>
+
+            <div id="admin-friday-preview" class="admin-preview-box"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3 data-i18n="admin.upcomingAbsences">Registo de Ausências Configuradas</h3>
+          <div id="admin-absences-list"></div>
+        </div>
+
+        <div class="card" id="admin-accounts-card" style="margin-top:16px">
+          <div class="card-header-row">
+            <div>
+              <h2>Ajouter un agent</h2>
+              <p class="muted-text">Créez un compte agent avec uniquement un Pseudo et un Mot de passe.</p>
+            </div>
+          </div>
+
+          <form id="admin-create-agent-form" class="admin-agent-form">
+            <div class="form-group">
+              <label for="new-agent-id">Pseudo</label>
+              <input type="text" id="new-agent-id" required autocomplete="off" placeholder="ex: sofia" />
+            </div>
+            <div class="form-group">
+              <label for="new-agent-password">Mot de passe</label>
+              <input type="password" id="new-agent-password" required minlength="6" autocomplete="new-password" placeholder="Min. 6 caracteres" />
+            </div>
+            <div class="form-group" style="align-self:end">
+              <button type="submit" class="btn btn-primary">+ Ajouter l'agent</button>
+            </div>
+          </form>
+
+          <div id="admin-agents-list" class="admin-agents-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Supabase JS v2 CDN (silently falls back to Demo mode if offline or unconfigured) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/shifts.js"></script>
+  <script src="js/crosswords.js"></script>
+  <script src="js/data-service.js"></script>
+  <script src="js/messaging.js"></script>
+  <script src="js/jobs.js"></script>
+  <script src="js/jokes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
