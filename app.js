@@ -1496,6 +1496,44 @@
       }
     });
 
+    const pwdDialog = el("pwd-dialog");
+    function showPwdError(key) {
+      const box = el("pwd-error");
+      box.textContent = window.I18N.t(key);
+      box.classList.remove("hidden");
+    }
+    el("pwd-btn").addEventListener("click", function () {
+      el("pwd-form").reset();
+      el("pwd-error").classList.add("hidden");
+      if (pwdDialog.showModal) pwdDialog.showModal(); else pwdDialog.setAttribute("open", "");
+      el("pwd-current").focus();
+    });
+    el("pwd-cancel").addEventListener("click", function () {
+      if (pwdDialog.close) pwdDialog.close(); else pwdDialog.removeAttribute("open");
+    });
+    el("pwd-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      el("pwd-error").classList.add("hidden");
+      const cur = el("pwd-current").value;
+      const nw = el("pwd-new").value;
+      const cf = el("pwd-confirm").value;
+      if (nw.length < 8) { showPwdError("pwd.errShort"); return; }
+      if (nw !== cf) { showPwdError("pwd.errMatch"); return; }
+      if (nw === cur) { showPwdError("pwd.errSame"); return; }
+      const saveBtn = el("pwd-save");
+      saveBtn.disabled = true;
+      try {
+        await window.DataService.changePassword(cur, nw);
+        if (pwdDialog.close) pwdDialog.close();
+        toast(window.I18N.t("pwd.ok"), "success");
+      } catch (err) {
+        const map = { DEMO: "pwd.errDemo", CURRENT: "pwd.errCurrent", SAME: "pwd.errSame", SHORT: "pwd.errShort" };
+        showPwdError(map[err.message] || "pwd.errGeneric");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
     const notifBtn = el("notif-enable-btn");
     if (notifBtn) {
       notifBtn.addEventListener("click", function () {

@@ -145,6 +145,7 @@
               <span id="user-role" class="user-role"></span>
             </div>
           </div>
+          <button type="button" id="pwd-btn" class="btn btn-ghost btn-sm" data-i18n="pwd.btn">🔑 Palavra-passe</button>
           <button type="button" id="logout-btn" class="btn btn-ghost btn-sm" data-i18n="auth.logout">Sair</button>
         </div>
       </div>
@@ -622,6 +623,24 @@
   </div>
 
   <!-- Supabase JS v2 CDN (silently falls back to Demo mode if offline or unconfigured) -->
+
+  <dialog id="pwd-dialog" class="pwd-dialog">
+    <form id="pwd-form" method="dialog" novalidate>
+      <h3 data-i18n="pwd.title">Alterar a minha palavra-passe</h3>
+      <label><span data-i18n="pwd.current">Palavra-passe atual</span>
+        <input type="password" id="pwd-current" autocomplete="current-password" required /></label>
+      <label><span data-i18n="pwd.new">Nova palavra-passe (mín. 8 caracteres)</span>
+        <input type="password" id="pwd-new" autocomplete="new-password" minlength="8" required /></label>
+      <label><span data-i18n="pwd.confirm">Confirmar a nova palavra-passe</span>
+        <input type="password" id="pwd-confirm" autocomplete="new-password" required /></label>
+      <p id="pwd-error" class="login-error hidden" role="alert"></p>
+      <div class="pwd-actions">
+        <button type="button" id="pwd-cancel" class="btn btn-ghost btn-sm" data-i18n="pwd.cancel">Cancelar</button>
+        <button type="submit" id="pwd-save" class="btn btn-primary btn-sm" data-i18n="pwd.save">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="i18n.js"></script>

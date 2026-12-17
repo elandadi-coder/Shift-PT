@@ -1676,3 +1676,11 @@ h1, h2, h3, h4 {
 .wa-quick-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .wa-quick-row input { flex: 1 1 160px; border: 1px solid #dfe4ea; border-radius: 10px; padding: 9px 12px; font: inherit; }
 @media (max-width: 640px) { .app-launcher-grid { grid-template-columns: 1fr; } }
+
+/* ==== Changement de mot de passe ==== */
+.pwd-dialog { border: none; border-radius: 16px; padding: 22px; width: min(92vw, 400px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.pwd-dialog::backdrop { background: rgba(0,0,0,.5); }
+.pwd-dialog h3 { margin: 0 0 12px; }
+.pwd-dialog label { display: block; margin-bottom: 12px; font-weight: 600; font-size: .9rem; }
+.pwd-dialog input { display: block; width: 100%; margin-top: 4px; border: 1px solid #dfe4ea; border-radius: 10px; padding: 10px 12px; font: inherit; }
+.pwd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }

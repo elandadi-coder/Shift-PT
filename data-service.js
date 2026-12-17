@@ -356,6 +356,24 @@
     await getAgents(true);
   }
 
+  // Changement de mot de passe par l'agent connecté (vérifie l'ancien, puis met à jour)
+  async function changePassword(currentPassword, newPassword) {
+    if (!isLiveMode() || !sb) throw new Error("DEMO");
+    const u = await sb.auth.getUser();
+    const email = u && u.data && u.data.user && u.data.user.email;
+    if (!email) throw new Error("GENERIC");
+    const check = await sb.auth.signInWithPassword({ email: email, password: currentPassword });
+    if (check.error) throw new Error("CURRENT");
+    const res = await sb.auth.updateUser({ password: newPassword });
+    if (res.error) {
+      const msg = String(res.error.message || "").toLowerCase();
+      if (msg.indexOf("different") !== -1 || msg.indexOf("same") !== -1) throw new Error("SAME");
+      if (msg.indexOf("least") !== -1 || msg.indexOf("weak") !== -1 || msg.indexOf("short") !== -1) throw new Error("SHORT");
+      throw new Error("GENERIC");
+    }
+    return true;
+  }
+
   async function signOut() {
     unsubscribeAll();
     currentUser = null;
@@ -845,6 +863,7 @@
     signInLocal: signInLocal,
     signInDemo: signInDemo,
     signOut: signOut,
+    changePassword: changePassword,
     getCurrentUser: getCurrentUser,
     getAgents: getAgents,
     createAgentAccount: createAgentAccount,
