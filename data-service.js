@@ -47,6 +47,7 @@
           parsed.agents = buildDefaultAgents();
         }
         parsed.draws = parsed.draws || {};
+        parsed.holidays = parsed.holidays || {};
         if (!parsed.draws["2026-12-11"]) {
           parsed.draws["2026-12-11"] = {
             fridayDate: "2026-12-11",
@@ -65,6 +66,7 @@
     const seed = {
       agents: defaultAgents,
       absences: {},
+      holidays: {},
       draws: {
         "2026-12-11": {
           fridayDate: "2026-12-11",
@@ -451,12 +453,70 @@
     return map;
   }
 
+  // -------------------- JOURS FÉRIÉS (corrections manuelles de l'admin) --------------------
+  // Les fériés du Portugal sont calculés automatiquement (shifts.js).
+  // Ici on stocke seulement les corrections : { "YYYY-MM-DD": { isHoliday: bool, name: "..." } }
+  async function loadHolidays() {
+    let map = {};
+    if (!isLiveMode()) {
+      map = loadDemoStore().holidays || {};
+    } else {
+      const { data, error } = await sb.from("holiday_overrides").select("*");
+      if (error) {
+        console.warn("holiday_overrides indisponible (exécuter supabase-holidays.sql):", error.message);
+      } else {
+        (data || []).forEach(function (row) {
+          map[row.holiday_date] = { isHoliday: row.is_holiday, name: row.name || "" };
+        });
+      }
+    }
+    window.ShiftEngine.setHolidayOverrides(map);
+    return map;
+  }
+
+  async function saveHolidayOverride(dateStr, isHoliday, name) {
+    const entry = { isHoliday: Boolean(isHoliday), name: name || "" };
+    if (!isLiveMode()) {
+      const store = loadDemoStore();
+      store.holidays = store.holidays || {};
+      store.holidays[dateStr] = entry;
+      saveDemoStore(store);
+    } else {
+      const { error } = await sb.from("holiday_overrides").upsert({
+        holiday_date: dateStr,
+        is_holiday: entry.isHoliday,
+        name: entry.name,
+        updated_by: currentUser ? currentUser.id : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "holiday_date" });
+      if (error) throw error;
+    }
+    return await loadHolidays();
+  }
+
+  // Supprime la correction : la date revient à son état automatique (férié auto, ou jour normal)
+  async function removeHolidayOverride(dateStr) {
+    if (!isLiveMode()) {
+      const store = loadDemoStore();
+      if (store.holidays) delete store.holidays[dateStr];
+      saveDemoStore(store);
+    } else {
+      const { error } = await sb.from("holiday_overrides").delete().eq("holiday_date", dateStr);
+      if (error) throw error;
+    }
+    return await loadHolidays();
+  }
+
   async function ensureFridayDraw(fridayStr, absencesMap, drawsMap) {
+    // Vendredi férié : aucun tirage, Al Joumoaa reporté au vendredi suivant
+    if (window.ShiftEngine.isHoliday(fridayStr)) return null;
     if (drawsMap[fridayStr]) return drawsMap[fridayStr];
     if (!window.ShiftEngine.isThursday09PassedForFriday(fridayStr)) return null;
 
+    const draw = window.ShiftEngine.buildFridayDraw(fridayStr, drawsMap, absencesMap, null);
+    if (!draw) return null;
+
     if (!isLiveMode()) {
-      const draw = window.ShiftEngine.buildFridayDraw(fridayStr, drawsMap, absencesMap, null);
       const store = loadDemoStore();
       store.draws[fridayStr] = draw;
       saveDemoStore(store);
@@ -464,24 +524,26 @@
       return draw;
     }
 
-    // Atomic server-side draw RPC (prevents race condition between 4 clients)
-    const { data, error } = await sb.rpc("generate_friday_draw_if_needed", {
-      p_friday_date: fridayStr
+    // Le tirage est calculé par le moteur (équilibré + fériés), puis enregistré de façon atomique :
+    // si un autre agent l'a déjà enregistré, le sien est conservé (on ne l'écrase jamais).
+    const res = await sb.rpc("save_friday_draw_if_absent", {
+      p_friday_date: fridayStr,
+      p_joumoaa: draw.joumoaaAgent,
+      p_avoided: draw.avoidedLastSlotAgent,
+      p_order: draw.order
     });
-    if (error) {
-      console.warn("RPC draw fallback check:", error.message);
+    if (res.error) {
+      console.warn("save_friday_draw_if_absent indisponible (exécuter supabase-holidays.sql):", res.error.message);
       return null;
     }
-    if (data) {
-      const fresh = await getDrawsMap();
-      Object.assign(drawsMap, fresh);
-      return drawsMap[fridayStr] || null;
-    }
-    return null;
+    const fresh = await getDrawsMap();
+    Object.assign(drawsMap, fresh);
+    return drawsMap[fridayStr] || null;
   }
 
   async function adminSaveFridayDraw(fridayStr, overrideJoumoaaId, absencesMap, drawsMap) {
     const draw = window.ShiftEngine.buildFridayDraw(fridayStr, drawsMap, absencesMap, overrideJoumoaaId);
+    if (!draw) return null; // vendredi férié
     if (!isLiveMode()) {
       const store = loadDemoStore();
       store.draws[fridayStr] = draw;
@@ -721,6 +783,9 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "friday_draws" }, function () {
         if (handlers.onScheduleChange) handlers.onScheduleChange();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "holiday_overrides" }, function () {
+        if (handlers.onScheduleChange) handlers.onScheduleChange();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "jokes" }, function () {
         if (handlers.onJokesChange) handlers.onJokesChange();
       })
@@ -872,6 +937,9 @@
     getAbsencesMap: getAbsencesMap,
     saveAbsencesForDate: saveAbsencesForDate,
     getDrawsMap: getDrawsMap,
+    loadHolidays: loadHolidays,
+    saveHolidayOverride: saveHolidayOverride,
+    removeHolidayOverride: removeHolidayOverride,
     ensureFridayDraw: ensureFridayDraw,
     adminSaveFridayDraw: adminSaveFridayDraw,
     getMessages: getMessages,

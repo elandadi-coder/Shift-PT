@@ -196,6 +196,7 @@
         renderChat();
       },
       onScheduleChange: async function () {
+        await window.DataService.loadHolidays();
         state.absencesMap = await window.DataService.getAbsencesMap();
         state.drawsMap = await window.DataService.getDrawsMap();
         renderToday();
@@ -216,6 +217,7 @@
   }
 
   async function loadAllData() {
+    await window.DataService.loadHolidays();
     const results = await Promise.all([
       window.DataService.getAbsencesMap(),
       window.DataService.getDrawsMap(),
@@ -365,6 +367,23 @@
     setInterval(tick, 1000);
   }
 
+  // ==================== HOLIDAY HELPERS ====================
+  function holidayPostponedText(sched) {
+    const ag = getAgent(sched.postponedJoumoaaAgentId);
+    return window.I18N.t("holiday.postponed", {
+      agent: ag ? ag.name : "—",
+      date: formatDisplayDate(sched.nextFridayDate)
+    });
+  }
+
+  function holidayBlockHtml(sched) {
+    return '<div class="friday-info-list">' +
+      '<div class="friday-slot-row" style="background:var(--pt-red-soft)"><span><strong>🎌 ' + escapeHtml(sched.holidayName) + '</strong></span></div>' +
+      '<p class="muted-text" style="margin-top:8px">' + escapeHtml(window.I18N.t("holiday.fridayCancelled", { name: sched.holidayName })) + '</p>' +
+      '<p style="margin:6px 0 0;font-weight:700">🕌 ' + escapeHtml(holidayPostponedText(sched)) + '</p>' +
+    '</div>';
+  }
+
   // ==================== TODAY TAB ====================
   function renderToday() {
     const nowMa = window.ShiftEngine.getMoroccoNowParts();
@@ -376,6 +395,9 @@
     const dayBadge = el("today-day-badge");
     if (sched.type === "weekend") {
       dayBadge.textContent = window.I18N.t("cal.weekend");
+      dayBadge.className = "day-type-badge weekend";
+    } else if (sched.type === "holiday") {
+      dayBadge.textContent = "🎌 " + window.I18N.t("holiday.badge");
       dayBadge.className = "day-type-badge weekend";
     } else if (sched.type === "friday") {
       dayBadge.textContent = "Al Joumoaa";
@@ -389,6 +411,8 @@
     const myBox = el("my-today-shift-box");
     if (sched.type === "weekend") {
       myBox.innerHTML = '<p style="font-size:1.05rem;font-weight:700;margin:0">' + escapeHtml(window.I18N.t("today.weekendMsg")) + '</p>';
+    } else if (sched.type === "holiday") {
+      myBox.innerHTML = '<p style="font-size:1.05rem;font-weight:700;margin:0">🎌 ' + escapeHtml(window.I18N.t("holiday.todayMsg", { name: sched.holidayName })) + '</p>';
     } else {
       const myEntry = sched.assignments.find(function (a) { return a.agent.id === state.user.id; });
       const amAbsent = sched.absentAgents.some(function (a) { return a.agent.id === state.user.id; });
@@ -414,6 +438,8 @@
     const teamGrid = el("today-team-grid");
     if (sched.type === "weekend") {
       teamGrid.innerHTML = '<p class="muted-text">' + escapeHtml(window.I18N.t("today.weekendMsg")) + '</p>';
+    } else if (sched.type === "holiday") {
+      teamGrid.innerHTML = holidayBlockHtml(sched);
     } else {
       let cardsHtml = sched.assignments.map(function (item) {
         const isMe = item.agent.id === state.user.id;
@@ -457,8 +483,13 @@
     const friDate = window.ShiftEngine.getUpcomingFriday(todayStr);
     const friSched = window.ShiftEngine.getScheduleForDate(friDate, state.absencesMap, state.drawsMap);
     const statusPill = el("friday-draw-status-pill");
-    statusPill.textContent = window.I18N.t(friSched.drawPending ? "friday.pending" : "friday.locked");
-    statusPill.className = "status-pill " + (friSched.drawPending ? "pending" : "locked");
+    if (friSched.type === "holiday") {
+      statusPill.textContent = "🎌 " + window.I18N.t("holiday.pill");
+      statusPill.className = "status-pill pending";
+    } else {
+      statusPill.textContent = window.I18N.t(friSched.drawPending ? "friday.pending" : "friday.locked");
+      statusPill.className = "status-pill " + (friSched.drawPending ? "pending" : "locked");
+    }
 
     const joumoaaAgent = getAgent(friSched.joumoaaAgentId);
     const avoidedAgent = friSched.avoidedLastSlotAgent ? getAgent(friSched.avoidedLastSlotAgent) : null;
@@ -466,7 +497,9 @@
     let friBody = '<p class="muted-text" style="margin-bottom:10px">' +
       escapeHtml(window.I18N.t("friday.nextDate")) + ': <strong>' + escapeHtml(formatDisplayDate(friDate)) + '</strong></p>';
 
-    if (friSched.drawPending) {
+    if (friSched.type === "holiday") {
+      friBody += holidayBlockHtml(friSched);
+    } else if (friSched.drawPending) {
       friBody +=
         '<div class="friday-info-list">' +
           '<div class="friday-slot-row first"><span>1º · ' + escapeHtml(window.ShiftEngine.SLOTS[0].lunch) + ' (' + escapeHtml(window.I18N.t("friday.joumoaaFirst")) + ')</span><strong>🕌 ' + escapeHtml(joumoaaAgent.name) + '</strong></div>' +
@@ -506,7 +539,9 @@
         matrixHtml += '<td style="' + (ag.id === state.user.id ? "background:var(--pt-green-soft);font-weight:700" : "") + '">' + escapeHtml(ag.name) + '</td>';
       }
       const friA = matrixFri.assignments.find(function (a) { return a.slotNumber === s + 1; });
-      if (friA && friA.agent) {
+      if (matrixFri.type === "holiday") {
+        matrixHtml += '<td class="muted-text">' + (s === 0 ? '🎌 ' + escapeHtml(window.I18N.t("holiday.matrixCell")) : '—') + '</td>';
+      } else if (friA && friA.agent) {
         matrixHtml += '<td style="' + (friA.agent.id === state.user.id ? "background:var(--pt-green-soft);font-weight:700" : "") + '">' +
           (friA.isJoumoaa ? "🕌 " : "") + escapeHtml(friA.agent.name) + '</td>';
       } else {
@@ -539,10 +574,13 @@
 
         html += '<div class="week-day-col ' + (isToday ? "is-today" : "") + ' ' + (sched.type === "weekend" ? "is-weekend" : "") + '">';
         html += '<div class="week-day-header"><span>' + escapeHtml(daysShort[dObj.getUTCDay()]) + ' ' + dObj.getUTCDate() + '</span>' +
-          (sched.type === "friday" ? '<span>🕌</span>' : '') + '</div>';
+          (sched.type === "friday" ? '<span>🕌</span>' : (sched.type === "holiday" || sched.holidayName ? '<span>🎌</span>' : '')) + '</div>';
 
         if (sched.type === "weekend") {
           html += '<p class="muted-text">' + escapeHtml(window.I18N.t("cal.weekend")) + '</p>';
+        } else if (sched.type === "holiday") {
+          html += '<p class="muted-text" style="font-weight:700">🎌 ' + escapeHtml(sched.holidayName) + '</p>' +
+            '<p class="muted-text" style="font-size:0.75rem">' + escapeHtml(holidayPostponedText(sched)) + '</p>';
         } else {
           const filtered = sched.assignments.filter(function (a) {
             return state.calAgentFilter === "all" || a.agent.id === state.calAgentFilter;
@@ -593,10 +631,12 @@
         const isToday = dStr === todayStr;
 
         html += '<div class="month-cell ' + (!inMonth ? "other-month" : "") + ' ' + (isToday ? "is-today" : "") + ' ' + (sched.type === "weekend" ? "is-weekend" : "") + '" data-cal-date="' + dStr + '">';
-        html += '<div class="month-cell-top"><span>' + dObj.getUTCDate() + '</span>' + (sched.type === "friday" ? '<span>🕌</span>' : '') + '</div>';
+        html += '<div class="month-cell-top"><span>' + dObj.getUTCDate() + '</span>' + (sched.type === "friday" ? '<span>🕌</span>' : (sched.type === "holiday" || sched.holidayName ? '<span>🎌</span>' : '')) + '</div>';
 
         if (sched.type === "weekend") {
           html += '<span class="muted-text" style="font-size:0.7rem">' + escapeHtml(window.I18N.t("cal.weekend")) + '</span>';
+        } else if (sched.type === "holiday") {
+          html += '<span class="month-pill" style="background:var(--pt-red-soft);color:var(--pt-red-dark)">' + escapeHtml(sched.holidayName) + '</span>';
         } else {
           const targetAgent = state.calAgentFilter === "all" ? state.user.id : state.calAgentFilter;
           const entry = sched.assignments.find(function (a) { return a.agent.id === targetAgent; });
@@ -639,7 +679,12 @@
 
     if (sched.type === "weekend") {
       html += '<p class="muted-text">' + escapeHtml(window.I18N.t("today.weekendMsg")) + '</p>';
+    } else if (sched.type === "holiday") {
+      html += holidayBlockHtml(sched);
     } else {
+      if (sched.holidayName) {
+        html += '<p class="muted-text">🎌 ' + escapeHtml(sched.holidayName) + '</p>';
+      }
       html += '<div class="friday-info-list">' +
         sched.assignments.map(function (a) {
           return '<div class="friday-slot-row ' + (a.isJoumoaa ? "first" : "") + '">' +
@@ -1062,7 +1107,8 @@
     const currentFriVal = friSel.value || firstFri;
     friSel.innerHTML = [0, 7, 14, 21, 28].map(function (offset) {
       const f = window.ShiftEngine.addDays(firstFri, offset);
-      return '<option value="' + f + '">' + escapeHtml(formatDisplayDate(f)) + '</option>';
+      const hol = window.ShiftEngine.getHolidayName(f);
+      return '<option value="' + f + '">' + escapeHtml(formatDisplayDate(f)) + (hol ? ' 🎌 ' + escapeHtml(hol) : '') + '</option>';
     }).join("");
     friSel.value = currentFriVal;
 
@@ -1075,7 +1121,52 @@
     jouSel.value = existingDraw ? existingDraw.joumoaaAgent : defaultJ;
 
     renderAdminFridayPreview(friSel.value);
+    renderAdminHolidays();
     await renderAdminAgents();
+  }
+
+  // ---- Admin: jours fériés ----
+  function renderAdminHolidays() {
+    const yearSel = el("admin-holiday-year");
+    if (!yearSel) return;
+    const curYear = Number(window.ShiftEngine.getMoroccoNowParts().dateStr.slice(0, 4));
+    if (!state.holidayYear) state.holidayYear = curYear;
+    yearSel.innerHTML = [curYear - 1, curYear, curYear + 1, curYear + 2].map(function (y) {
+      return '<option value="' + y + '">' + y + '</option>';
+    }).join("");
+    yearSel.value = String(state.holidayYear);
+
+    const rows = window.ShiftEngine.listHolidaysForYear(state.holidayYear);
+    const t = window.I18N.t;
+    el("admin-holidays-list").innerHTML = '<div class="friday-info-list">' + rows.map(function (h) {
+      const isFri = window.ShiftEngine.getDayOfWeek(h.date) === 5;
+      const dow = window.I18N.t("days.short")[window.ShiftEngine.getDayOfWeek(h.date)];
+      const tag = !h.active ? t("admin.holidayDisabled") : (h.source === "auto" ? t("admin.holidayAuto") : t("admin.holidayManual"));
+      let btn;
+      if (!h.active) {
+        btn = '<button type="button" class="btn btn-ghost btn-sm" data-hol-action="restore" data-hol-date="' + h.date + '">' + escapeHtml(t("admin.holidayRestore")) + '</button>';
+      } else if (h.source === "auto") {
+        btn = '<button type="button" class="btn btn-ghost btn-sm" data-hol-action="disable" data-hol-date="' + h.date + '">' + escapeHtml(t("admin.holidayDisable")) + '</button>';
+      } else {
+        btn = '<button type="button" class="btn btn-ghost btn-sm" data-hol-action="delete" data-hol-date="' + h.date + '">' + escapeHtml(t("admin.holidayDelete")) + '</button>';
+      }
+      return '<div class="friday-slot-row' + (isFri && h.active ? ' first' : '') + '" style="' + (!h.active ? 'opacity:.55;text-decoration:line-through' : '') + '">' +
+        '<span><strong>' + escapeHtml(dow + " " + formatDisplayDate(h.date)) + '</strong> · ' + escapeHtml(h.name) +
+          ' <span class="muted-text">(' + escapeHtml(tag) + ')</span>' +
+          (isFri && h.active ? ' <span class="muted-text">🕌 ' + escapeHtml(t("admin.holidayFridayNote")) + '</span>' : '') +
+        '</span>' + btn +
+      '</div>';
+    }).join("") + '</div>';
+  }
+
+  async function refreshAfterHolidayChange() {
+    state.drawsMap = await window.DataService.getDrawsMap();
+    const nowMa = window.ShiftEngine.getMoroccoNowParts();
+    await window.DataService.ensureFridayDraw(window.ShiftEngine.getUpcomingFriday(nowMa.dateStr), state.absencesMap, state.drawsMap);
+    toast(window.I18N.t("admin.savedOk"), "success");
+    renderAdmin();
+    renderToday();
+    renderCalendar();
   }
 
   // ==================== PRIVATE MESSAGING (WHATSAPP & MESSENGER) ====================
@@ -1270,6 +1361,10 @@
       box.innerHTML = '<p class="muted-text">' + escapeHtml(window.I18N.t("today.weekendMsg")) + '</p>';
       return;
     }
+    if (sched.type === "holiday") {
+      box.innerHTML = holidayBlockHtml(sched);
+      return;
+    }
     box.innerHTML = '<div class="friday-info-list">' +
       sched.assignments.map(function (a) {
         return '<div class="friday-slot-row"><span>' + a.slotNumber + 'º · ' + escapeHtml(a.slotInfo.lunch) + '</span>' +
@@ -1284,7 +1379,13 @@
   function renderAdminFridayPreview(fridayStr) {
     const sched = window.ShiftEngine.getScheduleForDate(fridayStr, state.absencesMap, state.drawsMap);
     const box = el("admin-friday-preview");
-    if (sched.drawPending) {
+    const isHol = sched.type === "holiday";
+    el("admin-run-draw-btn").disabled = isHol;
+    el("admin-redraw-btn").disabled = isHol;
+    if (isHol) {
+      box.innerHTML = holidayBlockHtml(sched) +
+        '<p class="muted-text" style="margin-top:6px">' + escapeHtml(window.I18N.t("admin.holidayFridayBlocked")) + '</p>';
+    } else if (sched.drawPending) {
       const avoided = sched.avoidedLastSlotAgent ? getAgent(sched.avoidedLastSlotAgent).name : "—";
       box.innerHTML = '<p class="muted-text">' + escapeHtml(window.I18N.t("friday.pendingInfo")) + '</p>' +
         '<p style="margin:6px 0 0;font-size:0.85rem">1º Al Joumoaa: <strong>' + escapeHtml(getAgent(sched.joumoaaAgentId).name) + '</strong> · 🛡️ ' + escapeHtml(avoided) + '</p>';
@@ -1825,6 +1926,31 @@
       toast(window.I18N.t("admin.savedOk"), "success");
       renderAdmin();
       renderToday();
+    });
+    el("admin-holiday-year").addEventListener("change", function (e) {
+      state.holidayYear = Number(e.target.value);
+      renderAdminHolidays();
+    });
+    el("admin-holiday-add-btn").addEventListener("click", async function () {
+      const d = el("admin-holiday-date").value;
+      if (!d) { toast(window.I18N.t("admin.holidayNeedDate"), "error"); return; }
+      const name = el("admin-holiday-name").value.trim() || "Feriado";
+      await window.DataService.saveHolidayOverride(d, true, name);
+      el("admin-holiday-name").value = "";
+      state.holidayYear = Number(d.slice(0, 4));
+      await refreshAfterHolidayChange();
+    });
+    el("admin-holidays-list").addEventListener("click", async function (e) {
+      const btn = e.target.closest("[data-hol-action]");
+      if (!btn) return;
+      const d = btn.getAttribute("data-hol-date");
+      const act = btn.getAttribute("data-hol-action");
+      if (act === "disable") {
+        await window.DataService.saveHolidayOverride(d, false, "");
+      } else {
+        await window.DataService.removeHolidayOverride(d);
+      }
+      await refreshAfterHolidayChange();
     });
     el("admin-friday-select").addEventListener("change", function (e) {
       const fri = e.target.value;
